@@ -1,5 +1,6 @@
 package com.dev.quotation.consumer.service;
 
+import com.dev.quotation.consumer.dto.HistoryDTO;
 import com.dev.quotation.consumer.dto.QuoteDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,8 +18,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class SseQuoteService {
 
   private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
-  private final Map<String, QuoteDTO> cache = new ConcurrentHashMap<>();
   private final Map<String, QuoteDTO> state = new ConcurrentHashMap<>();
+  private final Map<String, List<HistoryDTO>> history = new ConcurrentHashMap<>();
 
   public void loadInitialState(Map<String, QuoteDTO> snapshot) {
     state.clear();
@@ -27,6 +28,10 @@ public class SseQuoteService {
 
   public Map<String, QuoteDTO> snapshot() {
     return new LinkedHashMap<>(state);
+  }
+
+  public Map<String, List<HistoryDTO>> getHistory() {
+    return new LinkedHashMap<>(history);
   }
 
   public void onQuoteUpdate(QuoteDTO quote) {
@@ -46,10 +51,44 @@ public class SseQuoteService {
     SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);
     emitters.add(emitter);
 
+    try {
+      emitter.send(Map.of(
+              "quotes", state,
+              "history", history
+      ));
+    } catch (IOException e) {
+      emitters.remove(emitter);
+      return emitter;
+    }
+
     emitter.onCompletion(() -> emitters.remove(emitter));
     emitter.onTimeout(() -> emitters.remove(emitter));
     emitter.onError(e -> emitters.remove(emitter));
 
     return emitter;
+  }
+
+  public void sendHistory(HistoryDTO dto) {
+    history.put(
+            "USD-BRL",
+            List.of(dto)
+    );
+  }
+
+  public void loadHistory(String pair, List<HistoryDTO> list) {
+    history.put(pair, new CopyOnWriteArrayList<>(list));
+  }
+
+  private void broadcast() {
+    for (SseEmitter emitter : emitters) {
+      try {
+        emitter.send(Map.of(
+                "quotes", state,
+                "history", history
+        ));
+      } catch (IOException e) {
+        emitters.remove(emitter);
+      }
+    }
   }
 }
