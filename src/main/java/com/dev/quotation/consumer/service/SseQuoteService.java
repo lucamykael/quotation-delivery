@@ -68,27 +68,9 @@ public class SseQuoteService {
     return emitter;
   }
 
-  public void sendHistory(HistoryDTO dto) {
-    history.put(
-            "USD-BRL",
-            List.of(dto)
-    );
-  }
 
   public void loadHistory(String pair, List<HistoryDTO> list) {
     history.put(pair, new CopyOnWriteArrayList<>(list));
   }
 
-  private void broadcast() {
-    for (SseEmitter emitter : emitters) {
-      try {
-        emitter.send(Map.of(
-                "quotes", state,
-                "history", history
-        ));
-      } catch (IOException e) {
-        emitters.remove(emitter);
-      }
-    }
-  }
 }
