@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,16 +17,43 @@ public class ConsumerBootstrap {
   private final QuoteSnapshotService snapshotService;
   private final SseQuoteService sseService;
 
-  @EventListener(ApplicationReadyEvent.class)
-  public void init() {
-    snapshotService.loadSnapshotSafe()
-            .ifPresent(sseService::loadInitialState);
+  private volatile boolean snapshotLoaded = false;
+  private volatile boolean historyLoaded = false;
 
-    snapshotService.loadUsdHistorySafe()
-            .ifPresent(history -> {
-                      log.info("History bootstrap loaded: {}", history.size());
-                      sseService.loadHistory("USD-BRL", history);
-                    }
-            );
+
+  @Scheduled(fixedDelay = 5000)
+  public void init() {
+//    snapshotService.loadSnapshotSafe()
+//            .ifPresent(sseService::loadInitialState);
+
+//    snapshotService.loadUsdHistorySafe()
+//            .ifPresent(history -> {
+//                      log.info("History bootstrap loaded: {}", history.size());
+//                      sseService.loadHistory("USD-BRL", history);
+//                    }
+//            );
+
+    if (!snapshotLoaded) {
+      snapshotService.loadSnapshotSafe()
+              .ifPresent(snapshot -> {
+                log.info("Snapshot bootstrap loaded: {}", snapshot.size());
+                sseService.loadInitialState(snapshot);
+                snapshotLoaded = true;
+              });
+    }
+
+    if (!historyLoaded) {
+      snapshotService.loadUsdHistorySafe()
+              .filter(list -> !list.isEmpty())
+              .ifPresent(history -> {
+                log.info("History bootstrap loaded: {}", history.size());
+                sseService.loadHistory("USD-BRL", history);
+                historyLoaded = true;
+              });
+    }
+
+    if (snapshotLoaded && historyLoaded) {
+      log.info("Bootstrap completed. Stopping scheduler.");
+    }
   }
 }

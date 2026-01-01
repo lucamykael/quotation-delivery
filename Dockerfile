@@ -17,7 +17,7 @@ USER appuser
 
 COPY --from=build /app/target/*.jar app.jar
 
-EXPOSE 8081
+EXPOSE 8080
 
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
 ENTRYPOINT ["java","-jar","app.jar"]

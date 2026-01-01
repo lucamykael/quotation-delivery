@@ -14,7 +14,7 @@ public class QuoteConsumer {
   private final SseQuoteService sseQuoteService;
   private final ObjectMapper mapper = new ObjectMapper();
 
-  @KafkaListener(topics = "quotes.updated", containerFactory = "kafkaListenerContainerFactory")
+  @KafkaListener(topics = "quotes.updated")
   public void consume(String message) throws Exception {
     QuoteDTO dto = mapper.readValue(message, QuoteDTO.class);
     sseQuoteService.onQuoteUpdate(dto);

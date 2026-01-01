@@ -13,14 +13,14 @@ import java.util.Optional;
 
 @Service
 public class QuoteSnapshotService {
-
+  private static final String INGESTION_BASE_URL = "http://ingestion:8080";
   private final RestTemplate rest = new RestTemplate();
 
   public Optional<Map<String, QuoteDTO>> loadSnapshotSafe() {
     try {
       return Optional.ofNullable(
               rest.getForObject(
-                      "http://localhost:8081/cache/lastquotes",
+                      INGESTION_BASE_URL + "/cache/lastquotes",
                       Map.class
               )
       );
@@ -33,7 +33,7 @@ public class QuoteSnapshotService {
     try {
       return Optional.ofNullable(
               rest.exchange(
-                      "http://localhost:8081/cache/history/USD-BRL",
+                      INGESTION_BASE_URL + "/cache/history/USD-BRL",
                       HttpMethod.GET,
                       null,
                       new ParameterizedTypeReference<List<HistoryDTO>>() {}
