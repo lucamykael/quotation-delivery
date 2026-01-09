@@ -2,6 +2,7 @@ package com.dev.quotation.consumer.service;
 
 import com.dev.quotation.consumer.dto.HistoryDTO;
 import com.dev.quotation.consumer.dto.QuoteDTO;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
@@ -13,14 +14,20 @@ import java.util.Optional;
 
 @Service
 public class QuoteSnapshotService {
-  private static final String INGESTION_BASE_URL = "http://ingestion:8080";
+
   private final RestTemplate rest = new RestTemplate();
+
+  private final String producerBaseUrl;
+
+  public QuoteSnapshotService(@Value("${producer.base-url}") String producerBaseUrl) {
+    this.producerBaseUrl = producerBaseUrl;
+  }
 
   public Optional<Map<String, QuoteDTO>> loadSnapshotSafe() {
     try {
       return Optional.ofNullable(
               rest.getForObject(
-                      INGESTION_BASE_URL + "/cache/lastquotes",
+                      producerBaseUrl + "/cache/lastquotes",
                       Map.class
               )
       );
@@ -33,7 +40,7 @@ public class QuoteSnapshotService {
     try {
       return Optional.ofNullable(
               rest.exchange(
-                      INGESTION_BASE_URL + "/cache/history/USD-BRL",
+                      producerBaseUrl + "/cache/history/USD-BRL",
                       HttpMethod.GET,
                       null,
                       new ParameterizedTypeReference<List<HistoryDTO>>() {}
